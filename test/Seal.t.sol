@@ -14,6 +14,7 @@ contract RejectingReceiver {
     }
 }
 
+/// forge-config: default.fuzz.runs = 1000
 contract SealTest is Test {
     uint256 internal constant SUPPLY = 1_000_000_000 * 10 ** 18;
 
@@ -394,11 +395,11 @@ contract SealTest is Test {
     }
 
     function testFuzz_transferConservesSupply(address to, uint256 rawAmount) public {
-        vm.assume(to != address(0) && to != address(this));
+        to = address(uint160(bound(uint256(uint160(to)), 1, type(uint160).max)));
         uint256 amount = bound(rawAmount, 0, SUPPLY);
         assertTrue(token.transfer(to, amount));
-        assertEq(token.balanceOf(to), amount);
-        assertEq(token.balanceOf(address(this)), SUPPLY - amount);
+        assertEq(token.balanceOf(to), to == address(this) ? SUPPLY : amount);
+        assertEq(token.balanceOf(address(this)), to == address(this) ? SUPPLY : SUPPLY - amount);
         assertEq(token.totalSupply(), SUPPLY);
     }
 
